@@ -1,8 +1,8 @@
 # Motor.lgm: End-to-End Analysis Walkthrough
 
-This document is the **GitHub / developer reference** (with links into the source tree). The in-app guide under **Help → Guides** uses a link-free copy: [`src/assets/guides/state_space_from_normal_tree.md`](https://github.com/FurkanKaraketir/LGM/blob/main/src/assets/guides/state_space_from_normal_tree.md).
+This document is the **GitHub / developer reference** (with links into the source tree). The in-app guide under **Help → Guides** uses a link-free copy: [`src/assets/guides/state_space_from_normal_tree.md`](https://github.com/FurkanKaraketir/LGM/blob/master/src/assets/guides/state_space_from_normal_tree.md).
 
-This traces **what the current implementation computes** for [`Examples/Motor.lgm`](https://github.com/FurkanKaraketir/LGM/blob/main/Examples/Motor.lgm): find a normal tree, derive state equations, and assemble **A**, **B**, **C**, and **D** matrices. The goal is algorithmic transparency, not error diagnosis.
+This traces **what the current implementation computes** for [`Examples/Motor.lgm`](https://github.com/FurkanKaraketir/LGM/blob/master/Examples/Motor.lgm): find a normal tree, derive state equations, and assemble **A**, **B**, **C**, and **D** matrices. The goal is algorithmic transparency, not error diagnosis.
 
 **References:** graph assembly — Altun, Balkan & Platin (2002) ([doi](https://doi.org/10.13140/RG.2.2.29940.96647)); symbolic elimination — Geddes, Czapor & Labahn (1992), *Algorithms for Computer Algebra*, Ch. 9 §9.2 ([Springer](https://link.springer.com/book/10.1007/b102438)). In-app: **Help → About**.
 
@@ -12,10 +12,10 @@ This traces **what the current implementation computes** for [`Examples/Motor.lg
 
 ## Workflow in the app
 
-1. **File → Open** [`Examples/Motor.lgm`](https://github.com/FurkanKaraketir/LGM/blob/main/Examples/Motor.lgm)
-2. **Analyze → Find Normal Tree** (`Ctrl+Shift+T`) — tree twigs highlight **green**, co-tree links **gray**
+1. **File → Open** [`Examples/Motor.lgm`](https://github.com/FurkanKaraketir/LGM/blob/master/Examples/Motor.lgm)
+2. **Analysis → Find All Normal Trees** (`Ctrl+Shift+T`) — tree twigs highlight **green**, co-tree links **gray**
 3. **Analyze → Output variables (C and D matrices)** — check **`T_J through`**, **`i_L through`**, **`T_B through`**
-4. **Analyze → Compute State Space** (`Ctrl+Shift+S`) — results appear in the **State Space** dock
+4. **Analyze → Compute State Space** (`Ctrl+Shift+E`) — results appear in the **State Space** dock
 
 Optional CLI verification (after building):
 
@@ -23,7 +23,7 @@ Optional CLI verification (after building):
 LGM --analyze Examples/Motor.lgm T_J i_L T_B
 ```
 
-Prints `output_eq=…` and `output_matrix=…` per [`src/ui/main.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/ui/main.cpp).
+Prints `output_eq=…` and `output_matrix=…` per [`src/ui/main.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/ui/main.cpp).
 
 ```mermaid
 flowchart TD
@@ -91,13 +91,13 @@ Transformer modulus in the file: **`TF`** (Properties → Transformer 1).
 
 ## Part 1 — Normal tree algorithm
 
-Implementation: [`src/model/normal_tree/`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/) (`enumerateNormalTrees`, `kruskalNormalTree`, `extractStateVariables`). Theory background: **Help → Guides → Multiple Normal Tree Finding** and [`src/assets/guides/multiple_normal_tree_finding.md`](https://github.com/FurkanKaraketir/LGM/blob/main/src/assets/guides/multiple_normal_tree_finding.md).
+Implementation: [`src/model/normal_tree/`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/) (`enumerateNormalTrees`, `kruskalNormalTree`, `extractStateVariables`). Theory background: **Help → Guides → Multiple Normal Tree Finding** and [`src/assets/guides/multiple_normal_tree_finding.md`](https://github.com/FurkanKaraketir/LGM/blob/master/src/assets/guides/multiple_normal_tree_finding.md).
 
 The normal-tree module emits **no debug logs**; only state-space derivation prints `[state_space] …` tags (see [Diagnostic log map](#diagnostic-log-map)).
 
 ### Step 1 — Branch weights
 
-Every branch gets an integer weight from its element type ([`branchWeight`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/build.cpp)):
+Every branch gets an integer weight from its element type ([`branchWeight`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/build.cpp)):
 
 | Element type | Weight |
 |--------------|--------|
@@ -111,7 +111,7 @@ A **normal tree** is a spanning tree with minimum total weight among all spannin
 
 ### Step 2 — Two-port port assignment
 
-For each transformer, exactly **one** port branch must be in the tree ([`collectTreesForPortAssignments`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/enumerate.cpp)):
+For each transformer, exactly **one** port branch must be in the tree ([`collectTreesForPortAssignments`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/enumerate.cpp)):
 
 | Choice | Effect on Motor |
 |--------|-----------------|
@@ -122,7 +122,7 @@ The implementation tries both assignments and keeps feasible trees. For Motor, *
 
 ### Step 3 — Kruskal seed tree
 
-[`kruskalNormalTree`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/build.cpp) builds the initial minimum spanning tree:
+[`kruskalNormalTree`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/build.cpp) builds the initial minimum spanning tree:
 
 1. **Force in** (always, in order):
    - Active A-type sources → `Vs1`
@@ -137,13 +137,13 @@ The implementation tries both assignments and keeps feasible trees. For Motor, *
 
 ### Step 4 — Equivalent-branch replacement
 
-From the seed, BFS enumerates alternate normal trees by swapping a co-tree **link** with a same-weight tree **twig** on the link's fundamental loop ([`enumerateTreesForPortAssignment`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/enumerate.cpp)).
+From the seed, BFS enumerates alternate normal trees by swapping a co-tree **link** with a same-weight tree **twig** on the link's fundamental loop ([`enumerateTreesForPortAssignment`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/enumerate.cpp)).
 
 For Motor, no equal-weight swap produces another valid tree (e.g. swapping `i_R`↔`i_L` changes weight 3↔4; swapping `i1`↔`T2` violates the transformer one-port rule). Enumeration typically yields **one** tree.
 
 ### Step 5 — Scoring and validation
 
-Each candidate is ranked by [`TreeScore::betterThan`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/build.cpp) (lower conflict count first, then more A-type and D-type in tree, fewer T-type in tree). Equal scores fall back to the twigs' serial ids, so the first tree never depends on memory layout. Only trees that tie the best score are kept. [`validateManualNormalTree`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/normal_tree.cpp) checks:
+Each candidate is ranked by [`TreeScore::betterThan`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/build.cpp) (lower conflict count first, then more A-type and D-type in tree, fewer T-type in tree). Equal scores fall back to the twigs' serial ids, so the first tree never depends on memory layout. Only trees that tie the best score are kept. [`validateManualNormalTree`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/normal_tree.cpp) checks:
 
 - All active A-type sources in tree (no cycle); no active T-type source in tree
 - Transformer: exactly one port in tree; gyrator: zero or both
@@ -151,11 +151,11 @@ Each candidate is ranked by [`TreeScore::betterThan`](https://github.com/FurkanK
 - Connected spanning tree of correct size
 - **Normal:** for the tree's own two-port assignment, as many passive A-type and as few passive T-type twigs as the greedy (Kruskal) tree. The greedy tree is optimal for both counts at once, so a manual selection that misses either is rejected.
 
-[`computeNormalTree`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/normal_tree.cpp) returns the best tree from enumeration (`all.trees.front()` after sort).
+[`computeNormalTree`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/normal_tree.cpp) returns the best tree from enumeration (`all.trees.front()` after sort).
 
 ### Step 6 — State variable extraction
 
-[`extractStateVariables`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/enumerate.cpp) applies the MIT rule and nothing else:
+[`extractStateVariables`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/enumerate.cpp) applies the MIT rule and nothing else:
 
 - Passive branch **in tree**, type **A** → its across variable (`OmegaJ` from `T_J` via node v₂)
 - Passive branch **in co-tree**, type **T** → its through variable (`i_L`)
@@ -171,13 +171,13 @@ Sources and two-port port branches never carry a state. Dependent storage — A-
 | **State variables** | `OmegaJ` (across), `i_L` (through) |
 | **Input** (identified in Part 2) | `Vs1` |
 
-**UI entry:** [`GraphScene::findNormalTree`](https://github.com/FurkanKaraketir/LGM/blob/main/src/canvas/scene/scene_normal_tree.cpp) → [`enumerateNormalTrees`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/enumerate.cpp).
+**UI entry:** [`GraphScene::findNormalTree`](https://github.com/FurkanKaraketir/LGM/blob/master/src/canvas/scene/scene_normal_tree.cpp) → [`enumerateNormalTrees`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/enumerate.cpp).
 
 ---
 
 ## Branch types (MIT linear graph)
 
-Passive branch behavior is classified as **A**, **T**, or **D** ([`elemental_equation/`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/elemental_equation/)). Constants infer type when the branch is still at default A-type (e.g. `R`→D, `L`→T, `J`→A).
+Passive branch behavior is classified as **A**, **T**, or **D** ([`elemental_equation/`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/elemental_equation/)). Constants infer type when the branch is still at default A-type (e.g. `R`→D, `L`→T, `J`→A).
 
 | Type | Physical role | Elemental equation (generic) | State when… |
 |------|---------------|------------------------------|-------------|
@@ -193,7 +193,7 @@ Two-port transformers add elemental constraints on port across and through varia
 
 ## Part 2 — State-space derivation (phases A–H)
 
-After a normal tree is committed, [`computeStateSpaceImpl`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space.cpp) derives the state-space model. Entry: [`GraphScene::computeStateSpaceRep`](https://github.com/FurkanKaraketir/LGM/blob/main/src/canvas/scene/scene_normal_tree.cpp) → [`lg::computeStateSpace`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space.cpp).
+After a normal tree is committed, [`computeStateSpaceImpl`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space.cpp) derives the state-space model. Entry: [`GraphScene::computeStateSpaceRep`](https://github.com/FurkanKaraketir/LGM/blob/master/src/canvas/scene/scene_normal_tree.cpp) → [`lg::computeStateSpace`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space.cpp).
 
 ```mermaid
 flowchart TD
@@ -207,11 +207,11 @@ flowchart TD
     stateMatrix --> outputMatrix[Extract C D F if outputs selected]
 ```
 
-Each phase below lists **what**, **where in code**, and **Motor.lgm** log output. Logs are emitted by [`ss::ssLog`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space_sym.cpp) to Qt debug output (`[state_space] …`) and mirrored to **stderr** when the app is run from a terminal ([`app_log.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/ui/app_log.cpp)).
+Each phase below lists **what**, **where in code**, and **Motor.lgm** log output. Logs are emitted by [`ss::ssLog`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space_sym.cpp) to Qt debug output (`[state_space] …`) and mirrored to **stderr** when the app is run from a terminal ([`app_log.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/ui/app_log.cpp)).
 
 ### Phase A — Validate and map states
 
-**Where:** [`StateSpaceContext::initStates`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space_context.cpp). Each normal-tree state already carries its storage branch.
+**Where:** [`StateSpaceContext::initStates`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space_context.cpp). Each normal-tree state already carries its storage branch.
 
 **Motor.lgm:** `OmegaJ ↔ T_J`, `i_L ↔ i_L`.
 
@@ -223,9 +223,9 @@ Each phase below lists **what**, **where in code**, and **Motor.lgm** log output
 
 ### Phase B — Elemental equations
 
-**What:** Constitutive laws using [`branchNodeAcrossExpr`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/elemental_equation/symbols.cpp) — node-across differences from [`branchAcrossVariableText`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/elemental_equation/naming.cpp) — for every passive branch, plus the two-port laws.
+**What:** Constitutive laws using [`branchNodeAcrossExpr`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/elemental_equation/symbols.cpp) — node-across differences from [`branchAcrossVariableText`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/elemental_equation/naming.cpp) — for every passive branch, plus the two-port laws.
 
-**Where:** passive branch loop (`build_elementals`), then two-port elementals (`two_port_elementals`) in [`state_space_constraints.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space_constraints.cpp).
+**Where:** passive branch loop (`build_elementals`), then two-port elementals (`two_port_elementals`) in [`state_space_constraints.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space_constraints.cpp).
 
 **Motor.lgm** — human-readable (`elemental_text`):
 
@@ -279,7 +279,7 @@ compatibility     V1 = Vs1
 
 ### Phase E — Assemble the linear system
 
-**Where:** [`ssDeriveStateDots`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space_states.cpp).
+**Where:** [`ssDeriveStateDots`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space_states.cpp).
 
 **Unknowns:** every node across variable, every branch through variable, and the time derivative of each. **Knowns:** the states `x`, the inputs `u` and their derivatives `u̇`. Element constants and moduli are parameters.
 
@@ -298,10 +298,10 @@ Level 5 is what couples **dependent storage**. An A-type link's flow is its cons
 
 ### Phase F — Solve for state derivatives and outputs
 
-**Where:** [`solveLinearTargets`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space_sym.cpp) — Gaussian elimination with back substitution (Geddes, Czapor & Labahn, 1992, *Algorithms for Computer Algebra*, Ch. 9 §9.2).
+**Where:** [`solveLinearTargets`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space_sym.cpp) — Gaussian elimination with back substitution (Geddes, Czapor & Labahn, 1992, *Algorithms for Computer Algebra*, Ch. 9 §9.2).
 
 1. Pivot on non-target unknowns first, preferring numeric pivots in short equations; then on the targets (`x_dot` for every state, and every selected output).
-2. Coefficients are tested as rational functions ([`isIdenticallyZero`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space_sym.cpp)), so `a/(a+b) + b/(a+b) − 1` counts as zero.
+2. Coefficients are tested as rational functions ([`isIdenticallyZero`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space_sym.cpp)), so `a/(a+b) + b/(a+b) − 1` counts as zero.
 3. A leftover equation with no unknowns that is not identically zero means the sources or the chosen states are not independent → error. A target that still depends on a free unknown is *not determined* → error naming it.
 4. Each result is collected as `Σ coefficient · (x, u, u̇)` with each coefficient reduced to one fraction.
 
@@ -317,7 +317,7 @@ i_L_dot    = Vs1/L - R*i_L/L - TF*OmegaJ/L
 
 ### Phase G — State matrix form
 
-**Where:** [`ssAssembleMatrix`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space_matrix.cpp) — `state_equation`, `matrix_form`.
+**Where:** [`ssAssembleMatrix`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space_matrix.cpp) — `state_equation`, `matrix_form`.
 
 Builds `stateEquations` and LaTeX `ẋ = A x + B u [+ E u̇]`.
 
@@ -333,17 +333,17 @@ B = [ 0   ]
 E = 0   (no input-derivative feedthrough)
 ```
 
-(Textbook eq. (69) in [`TwoPortsBasics.txt`](TwoPortsBasics.txt), with `Ka` → `TF`.)
+(Textbook eq. (69) in [`TwoPortsBasics.txt`](Two-ports-basics), with `Ka` → `TF`.)
 
 ---
 
 ### Phase H — Output equations (C, D and F matrices)
 
-**Where:** [`ssAssembleOutputs`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space_matrix.cpp) — runs when the user selects **output variables** in the **Analyze** dock.
+**Where:** [`ssAssembleOutputs`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space_matrix.cpp) — runs when the user selects **output variables** in the **Analyze** dock.
 
 Selected outputs are extra targets of the Phase F solve, so **C**, **D** and **F** are consistent with **A**, **B** and **E** by construction. Any node across, branch through or branch across symbol can be selected; a selected state or input passes straight through.
 
-For this walkthrough, select the textbook motor outputs **`T_J`**, **`i_L`**, **`T_B`** ([`TwoPortsBasics.txt`](TwoPortsBasics.txt) eq. (70–72)):
+For this walkthrough, select the textbook motor outputs **`T_J`**, **`i_L`**, **`T_B`** ([`TwoPortsBasics.txt`](Two-ports-basics) eq. (70–72)):
 
 | Output | UI label | Result | C row `[OmegaJ, i_L]` | D |
 |--------|----------|--------|------------------------|---|
@@ -379,7 +379,7 @@ For this walkthrough, select the textbook motor outputs **`T_J`**, **`i_L`**, **
 
 ## Diagnostic log map
 
-Run **Analyze → Compute State Space** (or `Ctrl+Shift+S`) from a terminal, or set `QT_LOGGING_RULES=*.debug=true`. Tags are printed as `[state_space] <tag> - <detail>`. On all platforms, every log line is also mirrored to **stderr** via [`app_log.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/ui/app_log.cpp) — useful on Windows where the GUI has no console.
+Run **Analyze → Compute State Space** (or `Ctrl+Shift+E`) from a terminal, or set `QT_LOGGING_RULES=*.debug=true`. Tags are printed as `[state_space] <tag> - <detail>`. On all platforms, every log line is also mirrored to **stderr** via [`app_log.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/ui/app_log.cpp) — useful on Windows where the GUI has no console.
 
 | Log tag | Phase | Meaning |
 |---------|-------|---------|
@@ -421,7 +421,7 @@ Normal-tree search emits **no** debug tags.
 | Normal tree, elementals, continuity, compatibility | Altun, K.; Balkan, R. T.; & Platin, B. E. (2002). *Extraction of state variable representations of dynamic systems employing linear graph theory.* [doi:10.13140/RG.2.2.29940.96647](https://doi.org/10.13140/RG.2.2.29940.96647) |
 | Symbolic elimination (Phase F) | Geddes, K. O.; Czapor, S. R.; & Labahn, G. (1992). *Algorithms for Computer Algebra*, Ch. 9 §9.2 *Linear Equations and Gaussian Elimination*. Kluwer. [Springer](https://link.springer.com/book/10.1007/b102438) |
 
-Full bibliography: [publication/literature_review.md](publication/literature_review.md).
+Full bibliography: [publication/literature_review.md](https://github.com/FurkanKaraketir/LGM/blob/master/docs/publication/literature_review.md).
 
 ---
 
@@ -429,15 +429,15 @@ Full bibliography: [publication/literature_review.md](publication/literature_rev
 
 | File | Role |
 |------|------|
-| [`src/model/normal_tree/`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/normal_tree/) | Normal tree search, scoring, state-variable selection |
-| [`src/model/state_space/state_space.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space.cpp) | Main orchestration (`computeStateSpaceImpl`) |
-| [`src/model/state_space/state_space_constraints.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space_constraints.cpp) | Elementals, continuity, compatibility |
-| [`src/model/state_space/state_space_states.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space_states.cpp) | Linear-system assembly; solve for state derivatives and outputs |
-| [`src/model/state_space_graph.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space_graph.cpp) | Cut-sets, output variable choices |
-| [`src/model/elemental_equation/`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/elemental_equation/) | `branchNodeAcrossExpr`, symbols, elemental and two-port laws, port-span helpers for tree scoring |
-| [`src/model/state_space_sym.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space_sym.cpp) | `solveLinearTargets` (Gaussian elimination, Geddes et al., 1992, Ch. 9 §9.2), rational zero test, `ssLog` |
-| [`src/model/state_space/state_space_matrix.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space/state_space_matrix.cpp) | State matrix (A, B, E) and output matrix (C, D, F) assembly |
-| [`src/model/state_space_latex.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/model/state_space_latex.cpp) | LaTeX matrix formatting |
-| [`src/canvas/scene/scene_normal_tree.cpp`](https://github.com/FurkanKaraketir/LGM/blob/main/src/canvas/scene/scene_normal_tree.cpp) | UI: find normal tree, saved trees, compute state space |
+| [`src/model/normal_tree/`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/normal_tree/) | Normal tree search, scoring, state-variable selection |
+| [`src/model/state_space/state_space.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space.cpp) | Main orchestration (`computeStateSpaceImpl`) |
+| [`src/model/state_space/state_space_constraints.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space_constraints.cpp) | Elementals, continuity, compatibility |
+| [`src/model/state_space/state_space_states.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space_states.cpp) | Linear-system assembly; solve for state derivatives and outputs |
+| [`src/model/state_space_graph.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space_graph.cpp) | Cut-sets, output variable choices |
+| [`src/model/elemental_equation/`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/elemental_equation/) | `branchNodeAcrossExpr`, symbols, elemental and two-port laws, port-span helpers for tree scoring |
+| [`src/model/state_space_sym.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space_sym.cpp) | `solveLinearTargets` (Gaussian elimination, Geddes et al., 1992, Ch. 9 §9.2), rational zero test, `ssLog` |
+| [`src/model/state_space/state_space_matrix.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space/state_space_matrix.cpp) | State matrix (A, B, E) and output matrix (C, D, F) assembly |
+| [`src/model/state_space_latex.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/model/state_space_latex.cpp) | LaTeX matrix formatting |
+| [`src/canvas/scene/scene_normal_tree.cpp`](https://github.com/FurkanKaraketir/LGM/blob/master/src/canvas/scene/scene_normal_tree.cpp) | UI: find normal tree, saved trees, compute state space |
 
 </tool_call>
